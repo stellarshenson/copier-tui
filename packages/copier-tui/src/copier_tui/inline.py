@@ -48,6 +48,20 @@ the shape itself, the space after it, and the trailing space that closes the gro
 disagree - which is the drift this whole mechanism exists to make impossible."""
 
 
+def show(widget: Static, content: Text) -> None:
+    """Write `content` into `widget` unless it already shows exactly that.
+
+    Every `Static.update` asks Textual to lay the whole screen out again - about 2700 widgets
+    on the reference template - and a keystroke rewrote every row with the text it already
+    had, so each key waited for a full reflow. Rich compares two texts without their base
+    style, which is why the style is compared here as well.
+    """
+    shown = widget.content
+    if isinstance(shown, Text) and shown == content and shown.style == content.style:
+        return
+    widget.update(content)
+
+
 def _wrapped(label: str, room: int) -> list[str]:
     """A chip's label broken into the lines it will occupy, never fewer than one.
 
@@ -266,9 +280,9 @@ class InlineOptions(Static):
                     text.append(GAP)
                 for span, style in spans:
                     text.append(span, style=style)
-            self.update(text)
+            show(self, text)
             return
-        self.update(_stack(self.choices, self._marks(), self.size.width))
+        show(self, _stack(self.choices, self._marks(), self.size.width))
 
     def _marks(self) -> list[tuple[str, str]]:
         """Per option: the shape glyph and the chip's style.

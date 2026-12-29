@@ -4,7 +4,10 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+from typing import Any
 
+import jinja2
+import pytest
 from ui_support import FIXTURES, load
 
 from copier_ui import TemplateUI
@@ -28,6 +31,28 @@ def test_recompute_on_set_updates_every_dependent_in_one_pass(tmp_path: Path) ->
         state = ui.state()
         assert state.fields["image"].value == "atlas-image"
         assert state.fields["flavour"].choices[0].value == "atlas"
+
+
+def test_each_jinja_source_is_compiled_once_per_loaded_template(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Recompute: a second pass over the same expressions compiles none of them again."""
+    compiles: list[str] = []
+    compile_source = jinja2.Environment.compile
+
+    def counting(self: jinja2.Environment, source: Any, *args: Any, **kwargs: Any) -> Any:
+        if isinstance(source, str):  # a non-string is refused before any parse
+            compiles.append(source)
+        return compile_source(self, source, *args, **kwargs)
+
+    monkeypatch.setattr(jinja2.Environment, "compile", counting)
+    with load("ui_deps", tmp_path / "dst") as ui:
+        ui.set("project", "first")
+        first = len(compiles)
+        ui.set("project", "second")
+        assert ui.state().fields["image"].value == "second-image"
+    assert first > 0
+    assert len(compiles) == first
 
 
 def test_computed_defaults_stop_recomputing_once_the_user_sets_the_field(tmp_path: Path) -> None:

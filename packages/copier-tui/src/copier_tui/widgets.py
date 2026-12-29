@@ -21,20 +21,15 @@ from textual.app import ComposeResult, RenderResult
 from textual.containers import Horizontal, Vertical
 from textual.geometry import Offset
 from textual.message import Message
-from textual.timer import Timer
 from textual.widget import Widget
 from textual.widgets import Input, Static, TextArea
 
 from copier_tui import __version__
-from copier_tui.inline import BOOL_CHOICES, InlineOptions
+from copier_tui.inline import BOOL_CHOICES, InlineOptions, show
 from copier_tui.paths import fit_name
 from copier_tui.theme import (
     HELP_LINES,
-    LABEL_LINES,
     LABEL_WIDTH,
-    PULSE_CYCLE,
-    PULSE_INTERVAL,
-    PULSE_STEPS,
     color,
 )
 from copier_tui.wrapping import install as install_wrapping
@@ -83,10 +78,10 @@ _CAPTION_WIDTH = LABEL_WIDTH - 3
 """Columns the caption has when the gutter is at its cap: the gutter less its padding.
 
 Only the starting value. The gutter is a share of the row now, so a caption wrapped to this
-and then placed in a narrower box wraps a second time and is clipped by `LABEL_LINES` - the
-reader loses the second half of the question. `FieldRow` re-wraps to the width the gutter
-actually has, which is why the wrapping is done here in the first place: the tree connectors
-have to be carried down onto the lines a caption wraps onto, and Rich cannot do that."""
+and then placed in a narrower box wraps a second time and breaks the tree's line down the
+caption. `FieldRow` re-wraps to the width the gutter actually has, which is why the wrapping
+is done here in the first place: the tree connectors have to be carried down onto the lines a
+caption wraps onto, and Rich cannot do that."""
 
 _INPUT_TYPE = {Kind.INTEGER: "integer", Kind.FLOAT: "number"}
 
@@ -303,7 +298,7 @@ class HeaderBar(Horizontal):
     def set_position(self, position: str) -> None:
         """Rewrite the position: the survey keeps its field counter here as focus moves."""
         self._position = position
-        self.query_one("#hdr-title", Static).update(self._title())
+        show(self.query_one("#hdr-title", Static), self._title())
 
     def _title(self) -> Text:
         """The title cell: the project, the screen's context, and the field position.
@@ -391,13 +386,6 @@ class _Head(Horizontal):
         return Text("\n".join([f" {RAIL}"] * self.size.height), style=self._rail)
 
 
-_PULSE_CSS = "\n    ".join(
-    f"FieldRow.pulse-{step}:focus-within {{ border-left: thick $st-pulse-{step}; }}"
-    for step in range(PULSE_STEPS)
-)
-"""One rule per shade, keyed by a class the focused row cycles through."""
-
-
 class FieldRow(Vertical):
     """One question: a caption-and-control line, and the help the focused row shows."""
 
@@ -430,22 +418,20 @@ class FieldRow(Vertical):
 
        The row is the same height under the cursor as away from it, apart from the help it
        prints. It used to open a blank line above and below itself, so every row under the
-       cursor moved on each press of an arrow; the ground says where the cursor is now.
-
-       Background only. These carry no `border-left`, because that is the breathing bar's and
-       the bar is set by `_PULSE_CSS` below, whose rules match one class and a pseudo-class.
-       A restated rule naming two classes and a pseudo-class outranks every one of them, so
-       the bar stopped where it stood on any row that was banded AND conditional. */
+       cursor moved on each press of an arrow; the ground says where the cursor is now. */
     /* the one exception the user reads a meaning off: a question another answer decides
        whether to ask keeps its green lean while it is the row being read. This one IS needed -
        `FieldRow.row-cond` matches as strongly as `FieldRow:focus-within` and comes first, so
        without it a focused conditional row keeps its unfocused band. The plain and banded
        cases need no such restatement: `FieldRow:focus-within` is written after both bands and
-       wins the tie on source order, which was measured rather than assumed. */
+       wins the tie on source order, which was measured rather than assumed.
+
+       The bar is restated for the same reason: `FieldRow.row-alt.row-cond` outranks
+       `FieldRow:focus-within`, so without it a banded conditional row keeps its band's bar. */
     FieldRow.row-cond:focus-within {{
         background: $st-row-cond-focus;
+        border-left: thick $st-bar;
     }}
-    {_PULSE_CSS}
     FieldRow > .field-head {{
         height: auto;
     }}
@@ -458,7 +444,6 @@ class FieldRow(Vertical):
         width: 60%;
         max-width: {LABEL_WIDTH};
         height: auto;
-        max-height: {LABEL_LINES};
         padding: 0 2 0 1;
         text-align: left;
         text-wrap: wrap;
@@ -579,8 +564,6 @@ class FieldRow(Vertical):
         self._flag = Static(classes="field-flag", id=f"flag-{question.id}")
         self._help = Static(classes="field-help", id=f"help-{question.id}")
         self._last_value: Any = None
-        self._pulse: Timer | None = None
-        self._beat = 0
         self._current = False
 
     def compose(self) -> ComposeResult:
@@ -657,32 +640,18 @@ class FieldRow(Vertical):
         self._help.styles.padding = (0, 2, 0, max(left - taken, 0))
 
     def on_descendant_focus(self) -> None:
-        """Start the bar breathing, and let the row explain itself.
+        """Let the row explain itself.
 
         Arriving on a row is engaging with it, and the screen records that - it owns the flag,
         because a row rebuilt from state would otherwise lose what the widget knew.
 
-        Not when the platform has asked for no animation. The beat is a plain interval rather
-        than a Textual animation, so nothing else stands it down, and what it does is loop for
-        as long as the row holds the focus - which on a thirty-seven question form is most of
-        the session. A reader who has turned motion off is left with the static bar the
-        stylesheet already draws, which is the same cue without the movement.
+        The bar beside the row is one steady colour, `bar`, drawn by the stylesheet. It used to
+        breathe on a timer, which cost about 80 ms of every key typed into the row.
         """
-        self._beat = 0
         self._set_current(True)
-        if self.app.animation_level == "none":
-            return
-        self._breathe()
-        if self._pulse is None:
-            self._pulse = self.set_interval(PULSE_INTERVAL, self._breathe)
 
     def on_descendant_blur(self) -> None:
-        """Stop it and drop every shade class, so the stylesheet owns the bar again."""
-        if self._pulse is not None:
-            self._pulse.stop()
-            self._pulse = None
-        for step in range(PULSE_STEPS):
-            self.remove_class(f"pulse-{step}")
+        """Redraw the caption for the resting ground."""
         self._set_current(False)
 
     def _set_current(self, current: bool) -> None:
@@ -697,13 +666,6 @@ class FieldRow(Vertical):
         if self._branch:
             self._label.update(self._caption())
         self._head.set_rail(self._rail_ink() if self._run_below else "")
-
-    def _breathe(self) -> None:
-        """Move the bar one step round the cycle."""
-        shade = PULSE_CYCLE[self._beat % len(PULSE_CYCLE)]
-        self._beat += 1
-        for step in range(PULSE_STEPS):
-            self.set_class(step == shade, f"pulse-{step}")
 
     @property
     def field(self) -> FieldState:
@@ -725,12 +687,12 @@ class FieldRow(Vertical):
     def _chrome(self, field: FieldState) -> None:
         """Everything about a row that is not the control's value."""
         self._field = field
-        self._label.update(self._caption())
-        self._flag.update(_flag_text(field))
+        show(self._label, self._caption())
+        show(self._flag, _flag_text(field))
         self._flag.set_class(bool(field.errors), "flag-error")
         self._flag.set_class(not field.errors and not field.enabled, "flag-off")
         help = _help_text(self.question, field if self.spoken else replace(field, errors=()))
-        self._help.update(help)
+        show(self._help, help)
         # a class, not `display`: an inline display overrides the stylesheet, and the rule it
         # was overriding is the one that keeps help to the focused row. A row with help spent
         # a second line whether or not anyone was reading it, which is the space the one-row

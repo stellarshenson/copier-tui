@@ -179,6 +179,13 @@ the questionnaire form: rows, captions, controls, the status line and the destin
   - root-cause: 2026-10-06T23:58:42Z @kj `InlineOptions.set_options` kept a multiselect value that is not a list as it was, and `_initial_cursor` indexes it
   - log: 2026-10-06T23:58:42Z @kj added
   - log: 2026-10-07T00:03:05Z @kj closed
+- [x] `DEF-SRVY-83-TYPELAG` **typing an answer lags behind the keys** - MAJOR; Each key typed into an answer takes a median 459 ms (max 1276 ms) to appear, measured headless at 120x40 typing 20 keys into `description` of the copier-data-science template (37 questions); at 8 keys per second the lag grows to 2 s.
+  - evidence: median 277.52 -> 158.22 ms per key; same-load A/B HEAD 921 -> 265 ms; make test 481 passed; functional 9 passed against copier-data-science 1.3.22; log logs/functional-1322-verify.log
+  - repro: copier-tui copy /home/lab/workspace/private/copier-data-science /tmp/out, then type quickly into the description answer
+  - test-tags: UNIT
+  - root-cause: 2026-12-29T17:12:47Z @kj Confirmed: every keystroke runs SurveyScreen.on_field_row_changed (screens/survey.py), whose ui.set and ui.validate re-evaluate every question through copier render_value, which compiles each Jinja expression afresh - 532 compiles, about 260 ms, per key on the event loop.
+  - log: 2026-12-29T17:12:47Z @kj added
+  - log: 2026-12-29T22:07:42Z @kj closed
 
 ## Key handling `KEYS`
 
@@ -606,6 +613,14 @@ palette, contrast, glyphs, pulse and the width of what is painted
   - root-cause: 2026-10-06T23:58:42Z @kj the list holds the focus until the verdict and Textual's `RichLog:focus` rule tints it with 5% of the foreground
   - log: 2026-10-06T23:58:42Z @kj added
   - log: 2026-10-07T00:03:05Z @kj closed
+- [x] `DEF-APPR-84-CAPLINES` **a long caption loses its last line at 60 columns** - MEDIUM; at 60 columns the reference template's ai_assistant caption (96 characters, copier-data-science 6ca98d2) wraps to 4 lines in its 30-cell gutter, but the caption box shows 3, so the end of the sentence is cut with no ellipsis, which ACC-TUI-91 forbids; packages/copier-tui/src/copier_tui/widgets.py
+  - evidence: removed the fixed max-height (LABEL_LINES) from FieldRow .field-label; test_no_question_loses_the_end_of_its_sentence passes at every width, make test 483 passed
+  - root-cause: 2026-12-29T19:30:39Z @kj the caption box has a fixed max-height of LABEL_LINES = 3 while its width is 60% of the row; at 60 columns that is 30 cells, so 3 lines hold about 90 characters and a longer caption is clipped; the multiselect kind and the tree connector play no part
+  - related: ACC-TUI-91
+  - repro: uv run pytest 'tests/unit/test_tui_appearance.py::test_no_question_loses_the_end_of_its_sentence[60]' - fails with 'ai_assistant needs 4 lines and has 3'
+  - test-tags: UNIT
+  - log: 2026-12-29T19:30:27Z @kj added
+  - log: 2026-12-29T19:40:39Z @kj closed
 
 ## Review screen `RVW`
 

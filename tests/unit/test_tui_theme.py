@@ -17,7 +17,7 @@ import time
 
 import pytest
 
-from copier_tui import background, theme
+from copier_tui import background
 from copier_tui.background import _ask_terminal, parse_osc11, pick_theme
 from copier_tui.theme import DARK, LIGHT, PALETTES, THEMES
 
@@ -174,6 +174,3 @@ def test_each_theme_carries_every_role_as_a_variable() -> None:
         assert THEMES[mode].dark is (mode == "dark")
         assert variables["scrollbar"] == palette["subtle"]
         assert variables["scrollbar-background"] == palette["chrome"]
-        assert [variables[f"st-pulse-{step}"] for step in range(theme.PULSE_STEPS)] == list(
-            theme.pulse_shades(mode)
-        )

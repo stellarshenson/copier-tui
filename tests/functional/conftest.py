@@ -13,7 +13,7 @@ import pytest
 
 LOCAL_TEMPLATE = Path("/home/lab/workspace/private/copier-projects/copier-data-science")
 TEMPLATE_URL = "gh:stellarshenson/copier-data-science"
-TEMPLATE_TAG = "v1.3.18"
+TEMPLATE_TAG = "v1.3.22"
 
 
 @pytest.fixture(scope="session")

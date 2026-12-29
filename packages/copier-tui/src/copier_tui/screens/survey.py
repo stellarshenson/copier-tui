@@ -19,7 +19,7 @@ from textual.timer import Timer
 from textual.widget import Widget
 from textual.widgets import Footer, Static, TextArea
 
-from copier_tui.inline import InlineOptions
+from copier_tui.inline import InlineOptions, show
 from copier_tui.paths import fit_path, project_name, shown_path
 from copier_tui.theme import color
 from copier_tui.widgets import BRANCH_LAST, BRANCH_MORE, HEADER_PATH_FLOOR, FieldRow, HeaderBar
@@ -444,7 +444,7 @@ class SurveyScreen(Screen[None]):
         )
         # back to the refusal if one still stands, not to the resting text. The cancel warning
         # borrows this line for three seconds and has to give it back to whatever it interrupted
-        self._hint.update(self._blocked or Text(TICK_HINT if tick else ""))
+        show(self._hint, self._blocked or Text(TICK_HINT if tick else ""))
 
     def _show_position(self) -> None:
         """Say which field of how many; the header keeps the template name beside it.

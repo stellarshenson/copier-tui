@@ -14,7 +14,6 @@ hold each ink on each ground it is printed on to the same floor in both: 4.5:1 f
 
 from __future__ import annotations
 
-import math
 from typing import TYPE_CHECKING
 
 from textual.theme import Theme
@@ -205,50 +204,6 @@ PALETTES: dict[str, dict[str, str]] = {
 }
 """Every role's colour in each theme: the theme's own, and the other theme's current row."""
 
-_PULSE_ENDS = {"dark": ("#46bcf0", "#2b8eba"), "light": ("#044a63", "#257e9d")}
-"""The two ends of the bar's breath on a dark current row and on a light one: the strong
-end, then the weak one.
-
-The weak end is the one closest to the row's ground. It is the closest shade that still
-clears 3:1 on both grounds of its row, the floor for a mark that is not text: 3.21:1 and
-3.05:1 on the dark row, 3.06:1 and 3.02:1 on the light one. The cosine spacing dwells at
-the ends, so a weak end under the floor leaves the bar below it for about a fifth of every
-cycle."""
-
-PULSE_STEPS = 17
-"""Shades from one end of the breath to the other, both ends included."""
-
-
-def _mix(start: str, end: str, share: float) -> str:
-    """The colour `share` of the way from `start` to `end`, channel by channel."""
-    pairs = ((int(start[i : i + 2], 16), int(end[i : i + 2], 16)) for i in (1, 3, 5))
-    return "#" + "".join(f"{round(a + (b - a) * share):02x}" for a, b in pairs)
-
-
-def pulse_shades(mode: str) -> tuple[str, ...]:
-    """The bar's ramp in the theme `mode`, strong end first, spaced on a cosine.
-
-    The cosine is why the bar eases through the turnarounds instead of reversing on the
-    spot. No step moves a channel more than 10 of 255, so it reads as a breath rather than
-    a sequence of shades.
-    """
-    # the bar is drawn on the current row, which is the other theme's
-    strong, weak = _PULSE_ENDS[_OTHER[mode]]
-    last = PULSE_STEPS - 1
-    return tuple(
-        _mix(strong, weak, (1 - math.cos(math.pi * step / last)) / 2)
-        for step in range(PULSE_STEPS)
-    )
-
-
-PULSE_CYCLE = (*range(PULSE_STEPS), *range(PULSE_STEPS - 2, 0, -1))
-"""The order the bar visits its shades in: down the ramp and back, each end once."""
-
-PULSE_INTERVAL = 0.06
-"""Seconds between two steps of the bar beside the current question.
-
-32 phases at 17 a second, so the cycle takes about two seconds."""
-
 MIN_WIDTH = 60
 MIN_HEIGHT = 18
 
@@ -261,15 +216,6 @@ widening it further starts pushing option lines off the screen while saving only
 wrapped caption. A caption longer than the gutter wraps rather than being cut, because the
 part a cut removes is usually the example that says what to write."""
 
-LABEL_LINES = 3
-"""Lines a wrapped caption may take.
-
-Three, not two. Two was sized against a gutter fixed at `LABEL_WIDTH`, and the gutter is a
-share of the row now - so at 80 columns two of the reference template's questions lost the end
-of their sentence, at 70 four did and at 60 seven, with no ellipsis and nowhere else to read
-them. Three covers every one of them at every supported width, and costs a row only on the
-captions that need it, since a row is `height: auto`."""
-
 HELP_LINES = 2
 """Lines the current row gives its help. Two holds about 90 characters at this gutter."""
 
@@ -277,7 +223,6 @@ HELP_LINES = 2
 def _theme(mode: str) -> Theme:
     """The Textual theme for one palette, carrying every role as a `$st-<role>` variable."""
     palette = PALETTES[mode]
-    pulse = {f"st-pulse-{step}": shade for step, shade in enumerate(pulse_shades(mode))}
     return Theme(
         name=f"stellars-tech-{mode}",
         primary=palette["cyan"],
@@ -305,7 +250,6 @@ def _theme(mode: str) -> Theme:
             "scrollbar-background": palette["chrome"],
             # prefixed so that no role shadows a Textual built-in ($surface, $border, $text)
             **{f"st-{role}": value for role, value in palette.items()},
-            **pulse,
         },
     )
 

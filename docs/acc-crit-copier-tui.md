@@ -1110,6 +1110,7 @@ Terminal renderer over `copier_ui`, built with Textual and Rich. Deliberately bo
   - log: 2026-08-29T13:27:36Z @kj edited importance
   - log: 2026-08-29T13:28:35Z @kj edited test (added) and test-tags (added) and evidence (added)
 - [x] `ACC-TUI-119` **Focus bar breathes** - LOW; the bar beside the focused question rides a cosine-eased ramp over about two seconds in steps too small to see, and stops when focus leaves, driven by classes since Textual cannot clear an inline style
+  - overridden-by: ACC-TUI-162-STEADYBAR
   - evidence: built - tests/unit/test_tui_appearance.py
   - test-tags: UNIT
   - test: run tests/unit/test_tui_appearance.py
@@ -1176,6 +1177,7 @@ Terminal renderer over `copier_ui`, built with Textual and Rich. Deliberately bo
   - log: 2026-08-29T13:46:23Z @kj extended: the rail above was drawn only for a sibling, so the first child of an answer showed a gap between that answer and its own connector; the parent directly above now carries the run too
 - [x] `ACC-TUI-126` **Cursor mark breathes with the bar** - LOW; the mark on an option row takes each shade from the row's own beat, so mark and focus bar are never out of phase
   - overridden-by: ACC-TUI-144
+  - overridden-by: ACC-TUI-162-STEADYBAR
   - evidence: built - tests/unit/test_tui_appearance.py (v1.0.10)
   - test-tags: UNIT
   - test: run tests/unit/test_tui_appearance.py
@@ -1424,3 +1426,10 @@ Terminal renderer over `copier_ui`, built with Textual and Rich. Deliberately bo
   - log: 2026-10-24T19:06:28Z @kj overrides ACC-TUI-134 removed - re-linked with a note naming the part it replaces
   - log: 2026-10-24T19:06:28Z @kj overrides ACC-TUI-160-NOCYCLEHINT removed - re-linked with a note naming the part it replaces
   - log: 2026-10-24T19:32:18Z @kj edited evidence "tests/unit/test_tui_survey.py::test_a_multiselect_names_the_key_that_ticks_an_option, ::test_the_escape_warning_gives_the_tick_key_back_when_it_lapses and ::test_a_multiselect_drawn_as_an_editor_does_not_name_the_tick_key read #survey-hint and pass; unit 481 passed, 1 warning in 292.89s; functional 9 passed in 5.93s" -> "tests/unit/test_tui_survey.py::test_a_multiselect_names_the_key_that_ticks_an_option, ::test_the_escape_warning_gives_the_tick_key_back_when_it_lapses and ::test_a_multiselect_drawn_as_an_editor_does_not_name_the_tick_key read #survey-hint and pass; unit 482 passed, functional 9 passed (logs/functional-choice-hint-4.log)"
+- [x] `ACC-TUI-162-STEADYBAR` **Focus bar holds a steady colour** - LOW; the focus bar beside the focused question and the cursor mark on its option row do not animate: the bar is drawn in the theme's bar colour on every kind of row, it does not change while the row holds the focus, and no timer runs for it
+  - evidence: tests/unit/test_tui_appearance.py::test_the_focus_bar_holds_one_steady_colour and test_the_bar_is_steady_on_every_kind_of_row[dark,light] pass; FieldRow has no pulse timer
+  - overrides: ACC-TUI-119, ACC-TUI-126
+  - test: run tests/unit/test_tui_appearance.py -k steady
+  - test-tags: UNIT
+  - log: 2026-12-29T20:28:34Z @kj added
+  - log: 2026-12-29T20:41:39Z @kj closed

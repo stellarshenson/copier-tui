@@ -354,14 +354,13 @@ The two palettes, the two Textual themes and the shared CSS, from the `text-user
 skill. No widgets.
 
 - `PALETTES: dict[str, dict[str, str]]` - mode (`dark`, `light`) to role to hex; a role is a job
-  (`row-focus`, `answer`, `cursor`), and both modes define the same roles
+  (`row-focus`, `answer`, `cursor`, `bar` - the steady bar beside the current row), and both
+  modes define the same roles
 - `THEMES`, `DARK`, `LIGHT` - the Textual themes `stellars-tech-dark` and `stellars-tech-light`
   and their names; each carries every role as a `$st-<role>` CSS variable
 - `apply(app, name)` - registers both themes on the app and selects one; called in
   `App.__init__`, because the stylesheet is parsed before `on_mount`
 - `color(app, role) -> str` - the hex of a role in the theme being shown, for a Rich `Text` style
-- `pulse_shades(mode)`, `PULSE_STEPS`, `PULSE_CYCLE`, `PULSE_INTERVAL` - the ramp the bar beside
-  the current row breathes on
 - `HEADER_CSS: str` - the shared one-row header rules
 - `BASE_CSS: str` - screen, chrome and focus-ring rules common to every screen
 - `MIN_WIDTH: int`, `MIN_HEIGHT: int` - below either, the app shows the resize prompt

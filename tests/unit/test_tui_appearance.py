@@ -24,7 +24,7 @@ from copier_tui import __version__, inline
 from copier_tui.app import SurveyApp
 from copier_tui.inline import FREE, TAKEN, InlineOptions
 from copier_tui.screens import SurveyScreen
-from copier_tui.theme import PALETTES, PULSE_CYCLE, PULSE_INTERVAL, THEMES, pulse_shades
+from copier_tui.theme import PALETTES, THEMES
 from copier_tui.widgets import BRANCH_LAST, BRANCH_MORE, RAIL, FieldRow
 from copier_ui import TemplateUI
 
@@ -342,51 +342,30 @@ async def test_ctrl_c_does_not_leave_the_survey(tmp_path: Path) -> None:
         assert isinstance(app.screen, SurveyScreen)
 
 
-async def test_the_focus_bar_breathes_while_the_cursor_rests_on_a_question(
-    tmp_path: Path,
-) -> None:
-    """Focus bar: the mark beside the focused question cycles shades, and only that one.
+async def test_the_focus_bar_holds_one_steady_colour(tmp_path: Path) -> None:
+    """Focus bar: the mark beside the focused question is `bar`, and it does not change.
 
-    Driven by classes rather than inline styles, because Textual cannot clear an inline style
-    once set - the bar would keep the last shade it was given after the focus had moved on.
+    It used to breathe on a 0.06 s timer, which cost about 80 ms of every key typed into the
+    row and about a fifth of a CPU second for every second the form sat idle.
     """
     async with survey(tmp_path / "out") as (app, pilot):
-        rows = {row.question.id: row for row in app.screen.query(FieldRow)}
+        by_id = {row.question.id: row for row in rows(app)}
 
-        def shade(field_id: str) -> str | None:
-            worn = [name for name in rows[field_id].classes if name.startswith("pulse-")]
-            return worn[0] if worn else None
+        def bar(field_id: str) -> tuple[str, str]:
+            edge, colour = by_id[field_id].styles.border_left
+            return edge, colour.hex6.lower()
 
-        seen = []
-        for _ in range(len(PULSE_CYCLE)):
-            seen.append(shade("name"))
-            await pilot.pause(PULSE_INTERVAL + 0.01)
-        assert None not in seen
-        assert len(set(seen)) > 1, seen
-        assert shade("token") is None
+        seen = set()
+        for _ in range(5):
+            seen.add(bar("name"))
+            await pilot.pause(0.07)
+        assert seen == {("thick", P["bar"])}
+        assert bar("token")[1] != P["bar"]
 
         await pilot.press("down")
         await pilot.pause()
-        assert shade("name") is None
-        assert shade("advanced") is not None
-
-
-@pytest.mark.parametrize("mode", MODES)
-def test_the_breath_moves_in_steps_too_small_to_see(mode: str) -> None:
-    """Focus bar: consecutive phases are near-identical, so the bar reads as a breath.
-
-    Four shades a third of a second apart was a sequence of shades rather than a breath. The
-    bound is on the ramp itself because it is what went wrong - a cycle can be any length and
-    still look stepped if the colours between its phases are far apart.
-    """
-    shades = pulse_shades(mode)
-    frames = [shades[index] for index in PULSE_CYCLE]
-    jumps = [
-        max(abs(int(a[i : i + 2], 16) - int(b[i : i + 2], 16)) for i in (1, 3, 5))
-        for a, b in zip(frames, frames[1:] + frames[:1])
-    ]
-    assert max(jumps) <= 12, jumps
-    assert PULSE_INTERVAL * len(PULSE_CYCLE) < 2.5
+        assert bar("name")[1] != P["bar"]
+        assert bar("advanced") == ("thick", P["bar"])
 
 
 @pytest.mark.parametrize("mode", MODES)
@@ -915,46 +894,26 @@ def test_no_new_glyph_the_tui_prints_has_an_ambiguous_width() -> None:
     assert not new, [f"U+{cp:04X} {unicodedata.name(chr(cp), '?')}" for cp in new]
 
 
-async def test_the_bar_breathes_on_every_kind_of_row(tmp_path: Path) -> None:
-    """Focus bar: no row's ground rule may outrank the beat and freeze it.
+@pytest.mark.parametrize("mode", MODES)
+async def test_the_bar_is_steady_on_every_kind_of_row(mode: str, tmp_path: Path) -> None:
+    """Focus bar: no row's ground rule may outrank the focus rule and take the bar away.
 
-    The rules that keep the plate one colour under the cursor name two classes and a
-    pseudo-class, which outranks every rule the beat is written with. Setting a border in them
-    stopped the bar dead on any row that was both banded and conditional - while the option
-    mark beside it, coloured in code rather than in CSS, went on breathing. One row in four
-    showed two halves of one signal out of step.
+    `FieldRow.row-alt.row-cond` names two classes and outranks `FieldRow:focus-within`, so a
+    row both banded and conditional kept its band's bar unless the conditional focus rule
+    restates it.
     """
-    async with survey(tmp_path / "out", template="tui_tree") as (app, pilot):
+    p = PALETTES[mode]
+    async with survey(tmp_path / "out", template="tui_tree", mode=mode) as (app, pilot):
+        kinds = set()
         for row in rows(app):
             id = row.question.id
             app.screen.set_focus(row.query_one(f"#ctl-{id}"))
             await pilot.pause()
-            # the beat is driven by hand: its own timer keeps running through an awaited
-            # pause, so a sampled cycle skips phases and misses the ends of the ramp
-            row._pulse.stop()
-            row._beat = 0
-            seen = set()
-            for _ in range(len(PULSE_CYCLE)):
-                row._breathe()
-                await pilot.pause()
-                seen.add(str(row.styles.border_left))
-            classes = sorted(c for c in row.classes if c.startswith("row-"))
-            assert len(seen) > 1, f"the bar is frozen on {id} ({' '.join(classes) or 'plain'})"
-
-
-@pytest.mark.parametrize("mode", MODES)
-def test_the_breathing_bar_stays_visible_at_every_phase(mode: str) -> None:
-    """The bar is a graphical indicator, so its weakest shade still clears 3:1 on its ground.
-
-    The ramp used to reach `#12648b`: 2.50:1 on the focused ground and 2.34:1 on a conditional
-    one. Four shades of seventeen fell under the floor, and the cosine spacing dwells at the
-    ends, so the only thing saying which row the cursor is on spent about a fifth of every
-    cycle below it. The docstring claimed the opposite, which is why this is asserted.
-    """
-    p = PALETTES[mode]
-    for ground in CURRENT:
-        worst = min(contrast(shade, p[ground]) for shade in pulse_shades(mode))
-        assert worst >= 3.0, f"{mode}: the bar drops to {worst:.2f}:1 on {ground}"
+            kind = " ".join(sorted(c for c in row.classes if c.startswith("row-"))) or "plain"
+            kinds.add(kind)
+            edge, colour = row.styles.border_left
+            assert (edge, colour.hex6.lower()) == ("thick", p["bar"]), f"{id} ({kind})"
+        assert "row-alt row-cond" in kinds, kinds
 
 
 @pytest.mark.skipif(

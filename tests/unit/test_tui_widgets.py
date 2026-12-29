@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 from rich.cells import cell_len
 from textual.app import App, ComposeResult
-from textual.widgets import Input, TextArea
+from textual.widgets import Input, Static, TextArea
 
 from copier_tui.app import SurveyApp
 from copier_tui.inline import FREE, TAKEN, InlineOptions
@@ -155,6 +155,23 @@ async def test_a_row_reads_back_what_its_control_holds(survey: SurveyApp) -> Non
         ("extras", []),
     ]:
         assert row(survey, field_id).value == expected, field_id
+
+
+async def test_a_refresh_over_unchanged_state_rewrites_nothing(
+    survey: SurveyApp, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Each `Static.update` reflows the whole screen, so text already shown is not written again."""
+    written: list[Static] = []
+    update = Static.update
+
+    def counting(self: Static, *args: Any, **kwargs: Any) -> None:
+        written.append(self)
+        update(self, *args, **kwargs)
+
+    await survey.screen._refresh_rows()
+    monkeypatch.setattr(Static, "update", counting)
+    await survey.screen._refresh_rows()
+    assert written == []
 
 
 async def test_a_choice_reads_back_as_its_copier_value(survey: SurveyApp) -> None:

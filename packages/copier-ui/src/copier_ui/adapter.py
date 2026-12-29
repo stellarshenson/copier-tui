@@ -31,6 +31,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
+import functools
 from pathlib import Path
 import re
 from types import SimpleNamespace
@@ -99,7 +100,9 @@ class TemplateAdapter:
             if not _config_paths(root):
                 raise TemplateLoadError(f"No copier configuration file in {root}")
             worker._check_unsafe("update" if operation == "update" else "copy")
-            _ = worker.jinja_env
+            # copier's render_value compiles every `when`, default and validator afresh on
+            # each evaluation; compile each source string once for the template's lifetime
+            worker.jinja_env.from_string = functools.cache(worker.jinja_env.from_string)
             adapter.questions()
         except TemplateLoadError:
             worker._cleanup()

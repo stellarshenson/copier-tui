@@ -6,7 +6,6 @@ ANSWERS = {
     "module_name": "widgets_lib",
     "author_name": "Functional Suite",
     "description": "reference template render",
-    "github_actions": "Yes",
     "docker_support": "No",
     "git_init": "No",
 }
@@ -24,8 +23,7 @@ def test_reference_template_renders(reference_template, tmp_path):
 
     assert (dst / "src" / "widgets_lib" / "dataset.py").is_file()
     assert (dst / "Makefile").is_file()
-    # .github is rendered only for github_actions=Yes, docker/ only for docker_support=Yes
-    assert (dst / ".github" / "workflows" / "tests.yml").is_file()
+    # docker/ is rendered only for docker_support=Yes
     assert not (dst / "docker").exists()
 
 
