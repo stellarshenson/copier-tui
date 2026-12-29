@@ -99,6 +99,8 @@ one-file fix:
 - `Question.get_when() -> bool`, `.get_default() -> Any`, `._formatted_choices -> Sequence[Choice]`,
   `.parse_answer(value)`, `.validate_answer(value)`, `.get_type_name() -> str`,
   `.get_multiline() -> bool`, `.get_placeholder() -> str`
+- `Question.render_value` compiles through `jinja_env.from_string(value)`, which
+  `TemplateAdapter.open` replaces with a per-worker `functools.cache`
 - `copier._types.MISSING` - the sentinel `get_default()` returns when there is no default
 - `copier._main.confirm` - questionary's `confirm`, the name `Worker._solve_render_conflict` asks
   `Overwrite <path>?` through when a rendered file differs from the destination's and

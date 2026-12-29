@@ -593,8 +593,9 @@ class FieldRow(Vertical):
         """Re-wrap the caption and re-indent the help to the gutter's real width.
 
         The gutter is a share of the row, so neither can be a constant: a caption wrapped to
-        the cap and then laid out in a narrower box wraps again and is clipped at three lines,
-        and the help line indented to the cap had zero columns left at MIN_WIDTH.
+        the cap and then laid out in a narrower box wraps a second time and breaks the tree's
+        line down the caption, and the help line indented to the cap had zero columns left at
+        MIN_WIDTH.
 
         The indent was a constant equal to the old fixed gutter, so at MIN_WIDTH it left the
         help nothing at all - zero columns - and at 72 it left eleven, which is three lines of

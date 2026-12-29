@@ -16,6 +16,8 @@ Internals to use, all documented in docs/design-notes.md:
   called before `jinja_env` because that access imports every `_jinja_extensions` entry
 - `Worker.answers` (assign a fresh `copier._user_data.AnswersMap`) and `Worker._render_context()`
 - `copier._user_data.Question` - built fresh per evaluation; `_formatted_choices` is cached
+- `Question.render_value` compiles through `jinja_env.from_string(value)`, which `open()`
+  replaces with a per-worker `functools.cache`
 - `copier._types.MISSING` - the "no default" sentinel returned by `Question.get_default()`
 - `copier._subproject.Subproject.last_answers` - the destination's answers file
 - `copier.Phase.use(Phase.PROMPT)` - wraps every evaluation
@@ -102,6 +104,9 @@ class TemplateAdapter:
             worker._check_unsafe("update" if operation == "update" else "copy")
             # copier's render_value compiles every `when`, default and validator afresh on
             # each evaluation; compile each source string once for the template's lifetime
+            # shortcut: a {% yield %} tag in a question expression fails on its second
+            # evaluation, because copier's YieldExtension resets its state only on compile;
+            # upgrade by clearing the yield context before each render if a template needs it
             worker.jinja_env.from_string = functools.cache(worker.jinja_env.from_string)
             adapter.questions()
         except TemplateLoadError:

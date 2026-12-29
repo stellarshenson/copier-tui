@@ -57,7 +57,7 @@ def _ink_offsets(text: str, offsets: list[int]) -> list[int]:
     A line's trailing space hangs past the edge rather than occupying a cell of it - the rule
     every wrapper outside an editor keeps, `rich` included. Measured with the space counted, a
     word that ends exactly at the edge is pushed to the next line and every line comes out one
-    word short; over a three-line box that costs the last line, and the caption is cut.
+    word short, so the line count measured for the caption no longer matches the count painted.
     """
     ink = [0]
     for index, character in enumerate(text):
@@ -176,8 +176,8 @@ def install() -> None:
 
     What it does reach, and must: every caption on the survey. Only a conditional question's
     caption is pre-wrapped by `textwrap`, because its tree connector has to be carried down
-    the lines it wraps onto; every other caption is handed over whole and wrapped here, in a
-    box three lines tall - which is the box a line ending one word short overflows.
+    the lines it wraps onto; every other caption is handed over whole and wrapped here, and
+    the line count measured for it has to match the count painted.
     """
     _wrapped_document.compute_wrap_offsets = compute_wrap_offsets
     content.divide_line = divide_line

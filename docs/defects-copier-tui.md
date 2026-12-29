@@ -180,12 +180,13 @@ the questionnaire form: rows, captions, controls, the status line and the destin
   - log: 2026-10-06T23:58:42Z @kj added
   - log: 2026-10-07T00:03:05Z @kj closed
 - [x] `DEF-SRVY-83-TYPELAG` **typing an answer lags behind the keys** - MAJOR; Each key typed into an answer takes a median 459 ms (max 1276 ms) to appear, measured headless at 120x40 typing 20 keys into `description` of the copier-data-science template (37 questions); at 8 keys per second the lag grows to 2 s.
-  - evidence: median 277.52 -> 158.22 ms per key; same-load A/B HEAD 921 -> 265 ms; make test 481 passed; functional 9 passed against copier-data-science 1.3.22; log logs/functional-1322-verify.log
+  - evidence: 459 ms in the description: first investigation; median 277.52 -> 158.22 ms per key: fix baseline at load average about 100; HEAD 921 -> 265 ms: interleaved A/B runs at load 216-263; make test 481 passed; functional 9 passed against copier-data-science 1.3.22; log logs/functional-1322-verify.log
   - repro: copier-tui copy /home/lab/workspace/private/copier-data-science /tmp/out, then type quickly into the description answer
   - test-tags: UNIT
   - root-cause: 2026-12-29T17:12:47Z @kj Confirmed: every keystroke runs SurveyScreen.on_field_row_changed (screens/survey.py), whose ui.set and ui.validate re-evaluate every question through copier render_value, which compiles each Jinja expression afresh - 532 compiles, about 260 ms, per key on the event loop.
   - log: 2026-12-29T17:12:47Z @kj added
   - log: 2026-12-29T22:07:42Z @kj closed
+  - log: 2026-12-29T22:29:46Z @kj edited evidence "median 277.52 -> 158.22 ms per key; same-load A/B HEAD 921 -> 265 ms; make test 481 passed; functional 9 passed against copier-data-science 1.3.22; log logs/functional-1322-verify.log" -> "459 ms in the description: first investigation; median 277.52 -> 158.22 ms per key: fix baseline at load average about 100; HEAD 921 -> 265 ms: interleaved A/B runs at load 216-263; make test 481 passed; functional 9 passed against copier-data-science 1.3.22; log logs/functional-1322-verify.log"
 
 ## Key handling `KEYS`
 

@@ -55,8 +55,7 @@ class ReviewScreen(Screen[bool]):
         width: 60%;
         max-width: {LABEL_WIDTH};
         height: auto;
-        /* no max-height. The survey caps a caption at three lines because thirty rows have to
-           fit one screen; this screen has one job, which is to be read before anything is
+        /* no max-height. This screen has one job, which is to be read before anything is
            written, and a caption cut here removes exactly the words being checked. The row
            grows instead - which is what the compose docstring below has always claimed. */
         padding: 0 2 0 1;

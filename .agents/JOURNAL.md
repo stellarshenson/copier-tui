@@ -228,3 +228,15 @@ This journal tracks substantive work on documents, diagrams, and documentation c
 
 75. **Task - Typing lag fixed, functional tests moved to template 1.3.22** (v1.0.26): workflow `wf_e8f3abac-738` finished the `DEF-SRVY-83-TYPELAG` fix and the Star Colonel chose to move the functional tests to copier-data-science 1.3.22<br>
     **Result**: Three changes cut the median per key from 277.52 to 158.22 ms, and 921 to 265 ms in an interleaved run against HEAD at the same load: `functools.cache` on `jinja_env.from_string` in `TemplateAdapter.open`, a `show` guard in `copier_tui/inline.py` that skips `Static.update` on unchanged text, and the pulse timer removed, the focus bar now the steady `$st-bar` (`ACC-TUI-162-STEADYBAR`, overriding `ACC-TUI-119` and `ACC-TUI-126`). The caption height cap went too (`DEF-APPR-84-CAPLINES`). `make test` 481 passed. Two functional tests failed on `github_actions`, because the tagless template clone falls back to HEAD 1.3.22. Workflow `wf_d25ce1c6-62a` (`tmp/workflows/functional-1322/script.js`, resume with `resumeFromRunId`) moves the tests to 1.3.22, corrects `docs/design-notes.md` and closes the defect.
+
+76. **Task [Short] - Review of the typing-lag fix launched** (v1.0.26): the goal requires the adversarial review of commit `9bbffa5`<br>
+    **Result**: Round 1 runs as workflow `wf_30fc83cd-584` (`tmp/workflows/review-typelag/script.js`, args `args-r1.json`, resume per `RESUME.md`) with architect, bug-hunter and devops lenses, the AST graph and ponytail-review rows as outside findings.
+
+77. **Task [Short] - Typing-lag review shipped, minor fixes launched** (v1.0.26): round 1 (`wf_30fc83cd-584`) returned SHIP with 6 MINOR findings, saved in `tmp/workflows/review-typelag/r1-return.json`<br>
+    **Result**: The Star Colonel ordered the fixes, then one confirmation round. Workflow `wf_39d66783-2b4` (`tmp/workflows/apply-review-typelag-r1/script.js`, resume with `resumeFromRunId`) corrects four false caption comments, notes the `from_string` dependency, adds a yield `shortcut:` comment and clarifies the DEF-SRVY-83-TYPELAG figures.
+
+78. **Task [Short] - Typing-lag review fixes verified, confirmation round launched** (v1.0.26): workflow `wf_39d66783-2b4` applied round 1's four sites, comments and tracker text only<br>
+    **Result**: `make lint` clean, `make test` 481 passed, `pm-tools check` 0 errors; DEF-SRVY-83-TYPELAG stays closed with its evidence naming each run. Confirmation round `wf_8665a0e7-b72` runs with `tmp/workflows/review-typelag/args-r2.json`.
+
+79. **Task [Short] - Typing-lag review closed with SHIP** (v1.0.26): confirmation round `wf_8665a0e7-b72` returned SHIP with 0 findings from architect, bug-hunter and devops<br>
+    **Result**: The four round-1 closures held. Both rounds' returns are saved in `tmp/workflows/review-typelag/r1-return.json` and `r2-return.json`. The comment and tracker fixes await commit approval.
