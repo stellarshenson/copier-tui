@@ -240,3 +240,9 @@ This journal tracks substantive work on documents, diagrams, and documentation c
 
 79. **Task [Short] - Typing-lag review closed with SHIP** (v1.0.26): confirmation round `wf_8665a0e7-b72` returned SHIP with 0 findings from architect, bug-hunter and devops<br>
     **Result**: The four round-1 closures held. Both rounds' returns are saved in `tmp/workflows/review-typelag/r1-return.json` and `r2-return.json`. The comment and tracker fixes await commit approval.
+
+80. **Task - Release 1.0.27 started: typing lag fixed** (v1.0.26): the Star Colonel invoked `/release-project` for the committed typing-lag fix (`9bbffa5`, `da80700`)<br>
+    **Result**: The release carries four changes: each Jinja expression compiles once per loaded template, unchanged text is not rewritten so a key no longer forces a full layout pass, the focus bar holds the steady `$st-bar` instead of pulsing, and a caption is no longer cut at narrow widths; the functional tests pin copier-data-science v1.3.22. Median per key fell from 277.52 to 158.22 ms, and the survey uses no CPU while idle. The adversarial review shipped in two rounds with 0 open findings. Workflow `wf_6508c585-bf0` (`tmp/workflows/release-1-0-27/script.js`, resume with `resumeFromRunId`) runs changelog, lint, `make test`, `make publish` (which bumps 1.0.26 to 1.0.27) with `tmp/` kept aside, the user install, the commit, the tag `RELEASE_1.0.27` and a read-only verify.
+
+81. **Task [Short] - Release 1.0.27 published** (v1.0.27): `make publish` bumped 1.0.26 to 1.0.27 and uploaded both packages, copier-ui first<br>
+    **Result**: Version 1.0.27 is on PyPI at https://pypi.org/project/copier-ui/1.0.27/ and https://pypi.org/project/copier-tui/1.0.27/. The build ran 481 unit tests, all passed. `/home/lab/.local/bin/copier-tui` on PATH reports copier-tui 1.0.27. The release commit carries tag `RELEASE_1.0.27`.

@@ -2,6 +2,13 @@
 
 `copier-ui` and `copier-tui` share one version and are published to PyPI in lockstep, so every entry below covers both packages.
 
+## v1.0.27 (2026-12-30) - Typing without lag
+
+- A typed character appears without the delay of up to half a second it had on large templates: each Jinja expression is compiled once per loaded template instead of on every key, and a row whose text did not change is not redrawn, so a key no longer lays out the whole form again. On copier-data-science the median time per key fell from 278 ms to 158 ms
+- The bar beside the current row no longer pulses; it holds one steady colour in both themes, and the survey uses no CPU while it waits for a key
+- A question caption that needs more than three lines at a narrow width is shown whole instead of losing its last line
+- The functional tests run against copier-data-science v1.3.22, which no longer asks about GitHub Actions
+
 ## v1.0.26 (2026-10-24) - Key hints off the rows
 
 - A single-choice row no longer prints `space cycles the answer` under itself; the row shows its options, and space still cycles them
